@@ -1,0 +1,15 @@
+{
+  "name": "codentide",
+  "owner": {
+    "name": "codentide"
+  },
+  "plugins": [
+    {
+      "name": "wrapped",
+      "source": "./plugins/claude-wrapped",
+      "description": "Your Claude Code year as a story, Spotify-Wrapped style, in Spanish: stats from your local logs, copy written by Claude, one self-contained HTML.",
+      "category": "productivity"
+    }
+  ],
+  "description": "Plugins by codentide for Claude Code."
+}

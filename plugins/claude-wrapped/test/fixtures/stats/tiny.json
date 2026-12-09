@@ -1,0 +1,205 @@
+{
+ "schema": 1,
+ "period": {
+  "first": "2026-12-02",
+  "last": "2026-12-02",
+  "daysCovered": 1,
+  "activeDays": 1,
+  "since": null,
+  "until": null
+ },
+ "volume": {
+  "prompts": 3,
+  "sessions": 1,
+  "slashCommands": 0,
+  "interruptions": 0,
+  "compactions": 0,
+  "commits": 0
+ },
+ "hours": {
+  "total": 0.1,
+  "perDay": 0.1,
+  "wallClock": 0.1,
+  "method": "fixture",
+  "turnDurationHours": 0
+ },
+ "peak": {
+  "hour": 15,
+  "hourly": [
+   3,
+   18,
+   6,
+   4,
+   13,
+   7,
+   1,
+   86,
+   93,
+   107,
+   130,
+   162,
+   201,
+   240,
+   269,
+   280,
+   269,
+   240,
+   201,
+   162,
+   130,
+   107,
+   93,
+   86
+  ],
+  "weekday": [
+   900,
+   950,
+   1000,
+   940,
+   870,
+   300,
+   180
+  ]
+ },
+ "streak": {
+  "longest": {
+   "days": 1,
+   "start": "2026-12-02",
+   "end": "2026-12-02"
+  },
+  "record": {
+   "date": "2026-12-02",
+   "count": 3
+  },
+  "perDay": {
+   "start": "2026-12-02",
+   "counts": [
+    3
+   ]
+  }
+ },
+ "tools": {
+  "method": "fixture",
+  "top": [
+   {
+    "name": "Bash",
+    "count": 2
+   }
+  ],
+  "total": 2,
+  "bashShare": 100,
+  "totalAllAgents": 2
+ },
+ "models": {
+  "byMessages": [
+   {
+    "family": "Haiku",
+    "messages": 4,
+    "share": 100,
+    "outputTokens": 900,
+    "outputShare": 100
+   }
+  ]
+ },
+ "subagents": {
+  "count": 0,
+  "perSession": 0
+ },
+ "skills": {
+  "top": [
+   {
+    "name": "simplify",
+    "count": 31
+   },
+   {
+    "name": "loop",
+    "count": 12
+   }
+  ],
+  "total": 120,
+  "custom": {
+   "invocations": 77,
+   "distinct": 5
+  }
+ },
+ "commands": {
+  "top": [
+   {
+    "name": "clear",
+    "count": 88
+   },
+   {
+    "name": "model",
+    "count": 25
+   }
+  ],
+  "total": 240,
+  "custom": {
+   "invocations": 127,
+   "distinct": 4
+  }
+ },
+ "tokens": {
+  "input": 2100000,
+  "output": 6000000,
+  "cacheRead": 920000000,
+  "cacheCreation": 41000000,
+  "total": 970000000,
+  "uniqueMessages": 10000,
+  "crossCheck": {
+   "sessionsCompared": 0,
+   "dedupedTotal": 0,
+   "costStateTotal": 0,
+   "diffPct": null,
+   "windowed": false
+  }
+ },
+ "cost": {
+  "totalUSD": 0,
+  "byModel": {},
+  "sessionsWithCost": 0
+ },
+ "word": null,
+ "swears": {
+  "total": 0,
+  "favorite": null,
+  "strongest": null,
+  "distinct": 0
+ },
+ "karma": {
+  "polite": 0,
+  "thanks": 0,
+  "kind": 0,
+  "swears": 0,
+  "ratio": null,
+  "ratioLabel": null,
+  "breakdown": {}
+ },
+ "rmrf": 0,
+ "forcePush": 0,
+ "battle": null,
+ "archetype": {
+  "main": {
+   "id": "turista",
+   "name": "El Turista",
+   "nameFeminine": "El Turista",
+   "score": 1,
+   "gatePassed": true,
+   "signals": {}
+  },
+  "traits": [],
+  "scores": {},
+  "counters": {},
+  "person": {}
+ },
+ "meta": {
+  "langSource": "demo",
+  "langPrompts": 9000,
+  "sessionFiles": 0
+ },
+ "private": {
+  "note": "fixture",
+  "battle": null,
+  "embarrassing": []
+ }
+}

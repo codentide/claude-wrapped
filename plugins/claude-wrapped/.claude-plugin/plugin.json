@@ -1,0 +1,17 @@
+{
+  "name": "wrapped",
+  "version": "0.3.0",
+  "description": "Your Claude Code year as a Spotify-Wrapped-style story: /wrapped:claude-wrapped-2026 reads local usage stats, Claude writes the copy, and one self-contained HTML opens in the browser.",
+  "author": {
+    "name": "codentide"
+  },
+  "keywords": [
+    "wrapped",
+    "stats",
+    "recap",
+    "claude-code"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/codentide/claude-wrapped",
+  "repository": "https://github.com/codentide/claude-wrapped"
+}
