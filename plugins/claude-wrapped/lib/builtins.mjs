@@ -23,3 +23,20 @@ export const ANTHROPIC_SKILLS = new Set([
 const strip = (n) => String(n).replace(/^anthropic-skills:/, '');
 export const isBuiltinCommand = (n) => BUILTIN_COMMANDS.has(String(n));
 export const isAnthropicSkill = (n) => ANTHROPIC_SKILLS.has(strip(n));
+
+// Sub-agent types that ship with Claude Code (or with the harness itself), compared lowercase.
+// Claude spawns these on its own (Explore searches to save context, Plan, general-purpose for
+// side research), so launching one says nothing about the user's habits: it counts as `agentsAuto`.
+// Any other type without a namespace (a name from ~/.claude/agents or .claude/agents) was
+// configured by the user, counts as `agentsCustom`, and is never printed in the default output.
+// An Agent call without `subagent_type` runs general-purpose, so it is built-in too.
+// Source: Claude Code docs ("Sub-agents", built-in sub-agents) plus the types seen in real logs.
+// To extend: add the exact lowercase name here.
+export const BUILTIN_AGENT_TYPES = new Set([
+  'general-purpose', 'explore', 'plan', 'claude-code-guide', 'statusline-setup', 'output-style-setup',
+  'bash', 'web-fetch', 'claude',
+]);
+
+// Plugin agents (`plugin:agent`) are launched by the plugin's own skills, not by a choice of the user,
+// so they count as automatic too. Only agents the user defined (no namespace) count as deliberate.
+export const isBuiltinAgentType = (t) => t == null || t === '' || String(t).includes(':') || BUILTIN_AGENT_TYPES.has(String(t).toLowerCase());

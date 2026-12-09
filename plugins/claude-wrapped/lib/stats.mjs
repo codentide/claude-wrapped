@@ -3,7 +3,7 @@
 import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { classify, longestStreak } from './archetypes.mjs';
-import { isAnthropicSkill, isBuiltinCommand } from './builtins.mjs';
+import { isAnthropicSkill, isBuiltinAgentType, isBuiltinCommand } from './builtins.mjs';
 import * as lang from './lang.mjs';
 import { discoverSessions, fileExists, isHumanPrompt, localParts, noteRecord, promptText, readJsonl } from './parse.mjs';
 
@@ -57,6 +57,7 @@ function newSession() {
   return {
     prompts: 0, chars: 0, rubber: 0, why: 0, polite: 0, thanks: 0, swears: 0, slash: 0, interruptions: 0, turnMs: 0,
     compactions: 0, toolErrors: 0, rmrf: 0, forcePush: 0, commits: 0, subagents: 0, longestPrompt: 0,
+    agentsAuto: 0, agentsCustom: 0, workflowRuns: 0, delegationPrompts: 0,
     tools: {}, act: {}, hist: new Array(24).fill(0), histN: 0, days: new Set(), promptDays: new Set(), ua: [],
     customTitle: null, aiTitle: null, cwd: null, branch: null, cost: null, id: null,
   };
@@ -121,6 +122,7 @@ async function collectSessions(root, opts, debug) {
         sess.polite += (f.match(lang.POLITE) || []).length;
         sess.thanks += (f.match(lang.THANKS) || []).length;
         sess.swears += lang.swearMatches(txt).length;
+        if (lang.isDelegationPrompt(txt)) sess.delegationPrompts++;
         if (parts) {
           sess.promptDays.add(parts.date);
           G.dayPrompts[parts.date] = (G.dayPrompts[parts.date] || 0) + 1;
@@ -154,6 +156,9 @@ async function collectSessions(root, opts, debug) {
           else if (n === 'Edit' || n === 'MultiEdit' || n === 'NotebookEdit') inc(sess.act, 'edit');
           else if (n === 'Write') inc(sess.act, 'create');
           else if (n === 'WebSearch' || n === 'WebFetch' || n.startsWith('mcp__')) inc(sess.act, 'look');
+          // Launches are counted from the user's own session only: what a sub-agent launches in turn is not the user's call.
+          if (isMain && (n === 'Agent' || n === 'Task')) inc(sess, isBuiltinAgentType(b.input?.subagent_type) ? 'agentsAuto' : 'agentsCustom');
+          else if (isMain && n === 'Workflow') sess.workflowRuns++;
           if (n === 'Skill' && typeof b.input?.skill === 'string') inc(G.skills, b.input.skill);
           if (n === 'Bash') {
             const cmd = typeof b.input?.command === 'string' ? b.input.command : '';
@@ -305,7 +310,7 @@ function pickBattle(sessions) {
 function buildPerson(sessions, subagentFiles) {
   const ss = sessions.filter((s) => s.prompts > 0);
   const p = { tools: {}, act: {}, sessions: ss.length, subagents: 0, hours: 0 };
-  for (const k of ['prompts', 'chars', 'rubber', 'why', 'polite', 'thanks', 'swears', 'slash', 'interruptions', 'rmrf', 'forcePush', 'commits', 'turnMs', 'subagents', 'compactions', 'toolErrors']) {
+  for (const k of ['prompts', 'chars', 'rubber', 'why', 'polite', 'thanks', 'swears', 'slash', 'interruptions', 'rmrf', 'forcePush', 'commits', 'turnMs', 'subagents', 'compactions', 'toolErrors', 'agentsAuto', 'agentsCustom', 'workflowRuns', 'delegationPrompts']) {
     p[k] = ss.reduce((a, s) => a + s[k], 0);
   }
   let w = 0, night = 0, dawn = 0;
@@ -432,7 +437,7 @@ export async function buildStats(opts) {
     battle: battle ? battle.public : null,
     archetype: {
       ...arch,
-      counters: { commits: sum('commits'), why: sum('why'), interruptions: sum('interruptions'), rubberPrompts: sum('rubber'), rmrf: sum('rmrf'), subagents: G.subagentFiles, longestPromptChars: Math.max(0, ...sessions.map((s) => s.longestPrompt)), lookups },
+      counters: { commits: sum('commits'), why: sum('why'), interruptions: sum('interruptions'), rubberPrompts: sum('rubber'), rmrf: sum('rmrf'), subagents: G.subagentFiles, agentsAuto: sum('agentsAuto'), agentsCustom: sum('agentsCustom'), workflowRuns: sum('workflowRuns'), delegationPrompts: sum('delegationPrompts'), longestPromptChars: Math.max(0, ...sessions.map((s) => s.longestPrompt)), lookups },
       person: Object.fromEntries(Object.entries(person).filter(([, v]) => typeof v === 'number').map(([k, v]) => [k, Math.round(v * 1000) / 1000])),
     },
     meta: { langSource, langPrompts: L.prompts, sessionFiles: G.files, ...(opts.meta || {}) },
@@ -447,6 +452,13 @@ export async function buildStats(opts) {
     };
   }
   return stats;
+}
+
+// Debug path for --calibrate: one "person" per main session with at least `minPrompts` prompts.
+// Returns feature objects only (numbers), never names or text.
+export async function calibrationPersons(opts, minPrompts = 15) {
+  const G = await collectSessions(opts.root, opts, opts.debug);
+  return G.sessions.filter((s) => s.prompts >= minPrompts).map((s) => buildPerson([s], G.subagentFiles));
 }
 
 export async function readCleanupDays(root) {

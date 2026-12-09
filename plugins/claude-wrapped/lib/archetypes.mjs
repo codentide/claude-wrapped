@@ -45,6 +45,11 @@ export function derive(p) {
     // Proxy for "time the agents worked alone": subagents per prompt (their turn time is not logged).
     auto: p.subagents / pr / 0.2,
     look: sh('WebSearch') + sh('WebFetch') + sh('mcp'), nav: sh('Read') + sh('Grep') + sh('Glob'),
+    // Deliberate delegation: custom agents the user configured, Workflow runs (opt-in) and prompts that ask for it.
+    // Built-in launches (Explore, general-purpose...) are Claude's own choice and do not count.
+    deliberate: (p.agentsCustom || 0) + (p.workflowRuns || 0) + (p.delegationPrompts || 0),
+    dpd: ((p.agentsCustom || 0) + (p.workflowRuns || 0) + (p.delegationPrompts || 0)) / activeDays,
+    delegR: (p.delegationPrompts || 0) / pr,
     bash: sh('Bash'), mcp: sh('mcp'), swearR: p.swears / pr, errR: p.toolErrors / T, rubR: p.rubber / pr,
   };
   const A = Object.values(act).reduce((a, b) => a + b, 0) || 1;
@@ -62,7 +67,7 @@ const SLOTS = {
   bombero: { gate: (p, d) => d.a_nav >= 0.5 && d.errR >= 0.04 && d.a_edit >= d.a_create, score: (p, d) => mean(c(d.a_nav / 0.6), c(d.errR / 0.06)), signals: ['a_nav', 'errR', 'a_edit', 'a_create'] },
   castor: { gate: (p, d) => d.a_create + d.a_edit >= 0.2 && d.cpd >= 2, score: (p, d) => mean(c((d.a_create + d.a_edit) / 0.25), c(d.cpd / 5)), signals: ['a_create', 'a_edit', 'cpd'] },
   kamikaze: { gate: (p, d) => d.risk >= 1 && d.a_ops >= 0.2, score: (p, d) => mean(c(d.risk / 4), c(d.a_ops / 0.35)), signals: ['risk', 'a_ops'] },
-  patron: { gate: (p, d) => p.subagents >= 20 && d.sps >= 3, score: (p, d) => mean(c(d.sps / 6), c(d.auto)), signals: ['subagents', 'sps', 'auto'] },
+  patron: { gate: (p, d) => d.deliberate >= 20 && (d.dpd >= 1.5 || d.delegR >= 0.03), score: (p, d) => mean(c(d.dpd / 3), c(d.delegR / 0.06)), signals: ['agentsCustom', 'workflowRuns', 'delegationPrompts', 'deliberate', 'dpd', 'delegR'] },
   titere: { gate: (p, d) => d.rubR >= 0.15 && d.avgChars <= 200, score: (p, d) => d.rubR / 0.25, signals: ['rubR', 'avgChars'] },
   sabueso: { gate: (p, d) => d.cpd < 0.5 && d.a_look >= 0.2, score: (p, d) => d.a_look / 0.35, signals: ['cpd', 'a_look'] },
 };
@@ -71,7 +76,8 @@ const EXTREMES = {
   inquilino: { gate: (p, d) => d.hpd >= 8 && p.longestStreak >= 21 && p.weekend >= 0.25, score: (p, d) => mean(c(d.hpd / 8), c(p.longestStreak / 30), c(p.weekend / 0.286)), signals: ['hpd', 'longestStreak', 'weekend'] },
   pancito: { gate: (p, d) => d.court >= 0.3 && d.swearR <= 0.01 && d.intr <= 0.03, score: (p, d) => d.court / 0.4, signals: ['court', 'swearR', 'intr'] },
 };
-const ORDER = ['titere', 'patron', 'kamikaze', 'biblia', 'freno', 'porque', 'sabueso', 'castor', 'bombero', 'gps', 'piloto'];
+// Patron sits late on purpose: a tie goes to the earlier slot, and delegation should not win by priority.
+const ORDER = ['titere', 'kamikaze', 'biblia', 'freno', 'porque', 'sabueso', 'castor', 'patron', 'bombero', 'gps', 'piloto'];
 const round = (x) => (Number.isFinite(x) ? Math.round(x * 1000) / 1000 : x);
 
 export function classify(p, minPrompts = 50) {

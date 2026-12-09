@@ -19,6 +19,28 @@ const reg = (src) => re(src, 'gu');
 export const WHY = reg('por ?que|why');
 export const POLITE = reg('porfa|por favor|please|plis');
 export const THANKS = reg('gracias|thanks|thank you|thx');
+// Prompts that ask for delegation (applied to folded text). Deliberately tight: bare "agente",
+// "worker", "workflow" or "parallel" also appear in support, web-worker, CI and CSS talk, so those
+// words only count next to a verb or quantifier that makes it an instruction.
+const SPAWN = '(?:lanz|usa|use|crea|cre[ae]|invoc|llam|ejecut|corr|dispar|mand|arma|inici|spawn|launch|run|start|dispatch|deleg|call)\\p{L}*';
+const COUNT = '(?:varios|muchos|multiples|unos|several|multiple|many|some|\\d+|dos|tres|cuatro|two|three|four)';
+export const DELEGATE = re(
+  [
+    'sub-?agent(?:e|s|es)?',
+    `${SPAWN}(?: \\S+){0,3} (?:agent(?:e|s|es)?)(?! sdk)`,
+    `${COUNT} (?:agent(?:e|s|es)?|workers?)`,
+    `${SPAWN}(?: \\S+){0,2} workers?`,
+    'en paralelo|in parallel|paraleliz\\p{L}*|parallelis\\p{L}*|parallelliz\\p{L}*|parallelize\\p{L}*',
+    'fan[ -]?out',
+    'delega(?:r|lo|la|los|las|me|ndo|te)?|delegate (?:this|it|to|the)',
+    'orquesta(?:r|lo|la)?|orchestrate',
+    `${SPAWN}(?: \\S+){0,2} workflows?|workflows? (?:tool|script)`,
+  ].join('|'),
+);
+// Pasted logs and files mention these words by accident; real instructions are short.
+export const DELEGATE_MAX_CHARS = 1500;
+export const isDelegationPrompt = (text) => text.length <= DELEGATE_MAX_CHARS && DELEGATE.test(fold(text));
+
 export const RUBBER = new RegExp(
   '^\\s*' +
     '(?:listo|dale|si|ok|okay|oki|vale|perfecto|bien|continua|sigue|segui|hazlo|hacelo|yes|go|continue|proceed|do it|lgtm)' +

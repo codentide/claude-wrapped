@@ -12,6 +12,10 @@ Zero dependencies, Node >= 20. Reads `~/.claude` (read-only) and writes aggregat
 
 `tools.top` counts `tool_use` blocks from main sessions only, deduped by tool_use id, with every `mcp__*` tool grouped as "MCP"; sub-agent calls are excluded (`tools.totalAllAgents` has them) and `bashShare` is Bash / main-session total.
 
+## How El Patrón is decided
+
+Patrón measures deliberate delegation, not sub-agent volume, because Claude, skills and plugins spawn sub-agents on their own. Launches of Claude Code's built-in types (`Explore`, `general-purpose`, `Plan`, ...; list in `lib/builtins.mjs`) and plugin agents (`plugin:agent`, launched by the plugin's own skills) are counted as `agentsAuto` and do not count. What counts as `deliberate` is `agentsCustom` (launches of agents you defined yourself, with no namespace; their names are never printed), plus `workflowRuns` (the `Workflow` tool, which you opt into), plus `delegationPrompts` (your own prompts that ask for it: "subagentes", "en paralelo", "delega", "fan out", "use N agents"...; prompts over 1500 characters are ignored). Only launches from your own session are counted, not the ones a sub-agent makes. Patrón needs at least 20 deliberate actions and either 1.5 per active day or delegation prompts in 3% of your prompts. `node bin/wrapped.mjs --calibrate` prints the archetype share table (one "person" per session with 15+ prompts, numbers only) to check the thresholds.
+
 ## Privacy
 
 - Default output holds numbers and words only: no prompt text, paths, repo/branch names, ticket ids, emails or uuids. `--include-private` adds a top-level `private` key; never share it.

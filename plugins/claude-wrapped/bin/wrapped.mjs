@@ -5,14 +5,15 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { classify } from '../lib/archetypes.mjs';
 import { copySchemaText, mergeCopy, templateCopy } from '../lib/copy.mjs';
 import { demoStats } from '../lib/demo.mjs';
 import { DebugLog } from '../lib/parse.mjs';
 import { outputName, renderHtml } from '../lib/render.mjs';
-import { buildStats, readCleanupDays } from '../lib/stats.mjs';
+import { buildStats, calibrationPersons, readCleanupDays } from '../lib/stats.mjs';
 
 const USAGE = `Usage: node wrapped.mjs [--out stats.json] [--json] [--since YYYY-MM-DD] [--until YYYY-MM-DD]
-                  [--include-private] [--debug] [--demo] [--root DIR] [--stats FILE]
+                  [--include-private] [--debug] [--demo] [--root DIR] [--stats FILE] [--calibrate]
 
   --out FILE          where to write the stats (default: ./stats.json)
   --json              print to stdout instead of writing a file
@@ -30,6 +31,7 @@ const USAGE = `Usage: node wrapped.mjs [--out stats.json] [--json] [--since YYYY
   --no-ai             use the built-in template copy (the default)
   --copy FILE         merge Claude-written copy (JSON) over the template copy, per key; invalid or missing
                       keys fall back to the template line with a warning on stderr (implies --html)
+  --calibrate         debug: print the archetype share table, one "person" per main session with >= 15 prompts, then exit
   --copy-schema       print the copy keys, their max length and intent, then exit`;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -61,7 +63,7 @@ async function main() {
       args: argv,
       options: {
         out: { type: 'string' }, json: { type: 'boolean' }, since: { type: 'string' }, until: { type: 'string' },
-        'include-private': { type: 'boolean' }, debug: { type: 'boolean' }, 'no-symlinks': { type: 'boolean' }, demo: { type: 'boolean' }, root: { type: 'string' }, stats: { type: 'string' }, html: { type: 'string' }, open: { type: 'boolean' }, 'no-ai': { type: 'boolean' }, copy: { type: 'string' }, 'copy-schema': { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+        'include-private': { type: 'boolean' }, debug: { type: 'boolean' }, 'no-symlinks': { type: 'boolean' }, demo: { type: 'boolean' }, root: { type: 'string' }, stats: { type: 'string' }, html: { type: 'string' }, open: { type: 'boolean' }, 'no-ai': { type: 'boolean' }, copy: { type: 'string' }, 'copy-schema': { type: 'boolean' }, calibrate: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
       },
     }));
   } catch (err) {
@@ -73,6 +75,16 @@ async function main() {
   if (values.copy && values['no-ai']) { process.stderr.write(`--copy and --no-ai are mutually exclusive\n${USAGE}\n`); return 2; }
   for (const k of ['since', 'until']) {
     if (values[k] && !DATE.test(values[k])) { process.stderr.write(`--${k} must be YYYY-MM-DD\n${USAGE}\n`); return 2; }
+  }
+
+  if (values.calibrate) {
+    const root = resolve(values.root || join(homedir(), '.claude'));
+    const persons = await calibrationPersons({ root, since: values.since, until: values.until, followSymlinks: !values['no-symlinks'] });
+    const share = {};
+    for (const p of persons) { const r = classify(p, 15); share[r.main.id] = (share[r.main.id] || 0) + 1; }
+    process.stdout.write(`${persons.length} sessions with >= 15 prompts\n`);
+    for (const [id, n] of Object.entries(share).sort((a, b) => b[1] - a[1])) process.stdout.write(`${id.padEnd(12)} ${n}\t${Math.round((n / persons.length) * 100)}%\n`);
+    return 0;
   }
 
   const includePrivate = Boolean(values['include-private']);

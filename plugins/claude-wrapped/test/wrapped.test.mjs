@@ -104,7 +104,7 @@ test('censor keeps the mock look and never returns the plain word', () => {
 test('archetype rules: Patron with Castor + Kamikaze traits, Turista below 50 prompts', () => {
   const p = {
     prompts: 1000, chars: 100000, rubber: 50, why: 40, polite: 10, thanks: 2, swears: 3, slash: 0, interruptions: 20, rmrf: 150, forcePush: 0,
-    commits: 600, turnMs: 0, subagents: 1200, compactions: 0, toolErrors: 100, sessions: 120, activeDays: 40, hours: 200, night: 0.05, dawn: 0.05,
+    commits: 600, turnMs: 0, subagents: 1200, agentsAuto: 300, agentsCustom: 700, workflowRuns: 100, delegationPrompts: 40, compactions: 0, toolErrors: 100, sessions: 120, activeDays: 40, hours: 200, night: 0.05, dawn: 0.05,
     weekend: 0.1, fri: 0.2, longestStreak: 10, tools: { Bash: 7000, Read: 1500, Edit: 700, Write: 300, mcp: 500 }, act: { nav: 1500, edit: 700, create: 300, ops: 2000, other: 5000 },
   };
   const r = classify(p);

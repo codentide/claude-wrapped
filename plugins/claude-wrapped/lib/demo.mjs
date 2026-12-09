@@ -41,7 +41,7 @@ export function demoStats({ includePrivate = false } = {}) {
     battle: { messages: 288, days: 9, sessions: 6, compactions: 5, interruptions: 4 },
     archetype: {
       main: { id: 'castor', name: 'El Castor', nameFeminine: 'La Castora', score: 1.2, gatePassed: true, signals: { a_create: 0.08, a_edit: 0.19, cpd: 7.4 } },
-      traits: [{ id: 'patron', name: 'El Patrón', nameFeminine: 'La Patrona', score: 0.9, gatePassed: true, signals: { subagents: 640, sps: 5.4, auto: 2.1 } }, { id: 'gps', name: 'El GPS', nameFeminine: 'La GPS', score: 0.75, gatePassed: false, signals: { pps: 28, tpp: 3.1, avgChars: 120 } }],
+      traits: [{ id: 'patron', name: 'El Patrón', nameFeminine: 'La Patrona', score: 0.9, gatePassed: true, signals: { agentsCustom: 210, workflowRuns: 40, delegationPrompts: 55, deliberate: 305, dpd: 3.4, delegR: 0.04 } }, { id: 'gps', name: 'El GPS', nameFeminine: 'La GPS', score: 0.75, gatePassed: false, signals: { pps: 28, tpp: 3.1, avgChars: 120 } }],
       scores: {},
       counters: { commits: 402, why: 120, interruptions: 64, rubberPrompts: 300, rmrf: 37, subagents: 640, longestPromptChars: 4200, lookups: 740 },
       person: {},
