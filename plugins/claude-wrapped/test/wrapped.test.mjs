@@ -199,3 +199,17 @@ test('hours: sessions that only survive in history.jsonl are estimated and calib
   // Too little overlap to calibrate: the default factor is used.
   assert.equal(historyHours([e('gone', 0), e('gone', 10)], []).factor, 1.5);
 });
+
+test('prompts: older Claude Code records without promptSource still count, injections do not', async () => {
+  const { isHumanPrompt } = await import('../lib/parse.mjs');
+  const u = (content, extra = {}) => ({ type: 'user', message: { content }, ...extra });
+  assert.equal(isHumanPrompt(u('arregla el login')), true);
+  assert.equal(isHumanPrompt(u([{ type: 'text', text: 'mira esto' }, { type: 'image' }])), true);
+  assert.equal(isHumanPrompt(u('[Request interrupted by user]')), true, 'interruptions are counted by the caller');
+  for (const t of ['<command-name>/clear</command-name>', '<bash-input>ls</bash-input>', 'Caveat: The messages below', 'This session is being continued from a previous conversation', '[Orca: other chats]']) {
+    assert.equal(isHumanPrompt(u(t)), false, t);
+  }
+  assert.equal(isHumanPrompt(u([{ type: 'tool_result', content: 'x' }])), false);
+  assert.equal(isHumanPrompt(u('hola', { promptSource: 'system' })), false);
+  assert.equal(isHumanPrompt(u('hola', { promptSource: 'typed' })), true);
+});

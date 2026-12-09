@@ -162,11 +162,20 @@ export function promptText(o) {
 }
 
 // Real human prompts only (not meta, tool results, compaction summaries, or injected messages).
+// Text Claude Code injects as a user record: command and bash tags, notices, continuation summaries.
+const INJECTED = /^(<|\[(?!Request interrupted)|Caveat: |This session is being continued)/;
+
 export function isHumanPrompt(o) {
   if (o.type !== 'user' || o.isMeta || o.isCompactSummary) return false;
   if ('toolUseResult' in o) return false;
-  if (o.promptSource !== 'typed' && o.promptSource !== 'queued') return false;
-  return (o.origin?.kind ?? 'human') === 'human';
+  if ((o.origin?.kind ?? 'human') !== 'human') return false;
+  if (o.promptSource === 'typed' || o.promptSource === 'queued') return true;
+  if ('promptSource' in o) return false;
+  // Older Claude Code versions do not write promptSource: keep plain typed text, drop tool results and injections.
+  const c = o.message?.content;
+  if (Array.isArray(c) && c.some((b) => b?.type === 'tool_result')) return false;
+  const t = promptText(o).trim();
+  return Boolean(t) && !INJECTED.test(t);
 }
 
 // Local calendar date (YYYY-MM-DD) and hour for an ISO timestamp.
