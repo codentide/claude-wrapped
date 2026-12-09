@@ -19,6 +19,8 @@ Y después:
 
 Requiere Node 20 o superior.
 
+Para recibir las versiones nuevas sin hacer nada: `/plugin` → Marketplaces → `codentide` → activar la actualización automática. Si no, actualiza a mano con `/plugin marketplace update codentide`.
+
 ## Privacidad
 
 - Todo corre en tu máquina. El HTML no usa internet (CSP `default-src 'none'`) y no manda datos a ningún lado.

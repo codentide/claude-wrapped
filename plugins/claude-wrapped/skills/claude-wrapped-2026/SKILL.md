@@ -27,7 +27,7 @@ Arguments the user typed: $ARGUMENTS
 5. **Write** `$WORK/copy.json`: one JSON object keyed by slide, e.g. `{"time": {"sub": "..."}, "archetype": {"voice": "...", "punch": "..."}}`. Write only the keys the schema lists; skip the `battle.*` and `weird.*` keys unless `--include-private` is on.
    With private slides on, choose `weird.pick` first (see "Picking the embarrassing message" below), then write `weird.sticker` and `weird.sub` about that message.
 6. **Render.** Run `node "${CLAUDE_PLUGIN_ROOT}/bin/wrapped.mjs" --stats "$WORK/stats.json" [--include-private if used in step 2] --copy "$WORK/copy.json" --html "$WORK/claude-wrapped.html" --open`. `--stats` renders from the same file you read, so the numbers on screen match your copy (do not pass window flags here). Every `Warning: copy: ...` line on stderr is one key that fell back to the template line: fix those keys (too long, HTML or markdown, wrong type) and render once more. Do not loop more than twice.
-7. **Tell the user** in Spanish: the HTML path (`$WORK/claude-wrapped.html`), that it is a single local file, which window it covers, and any leftover warning. If private slides are on, add that the file contains a task name and a prompt, so it is not for sharing.
+7. **Tell the user** in Spanish: the HTML path (`$WORK/claude-wrapped.html`), that it is a single local file, which window it covers (`period.first` to `period.last`; hours reach back to `hours.coversFrom`, estimated from `history.jsonl` where transcripts were deleted), and any leftover warning. If private slides are on, add that the file contains a task name and a prompt, so it is not for sharing.
 
 ## Rules for the copy
 

@@ -181,3 +181,21 @@ test('custom skill and command names stay out of the default output', async () =
   assert.deepEqual(s.private.skills, [{ name: 'acme-review:deep', count: 2 }, { name: 'commit', count: 1 }]);
   assert.deepEqual(s.private.commands, [{ name: 'acme-deploy', count: 1 }]);
 });
+
+test('hours: sessions that only survive in history.jsonl are estimated and calibrated', async () => {
+  const { historyHours } = await import('../lib/stats.mjs');
+  const e = (key, min, date = '2026-01-02') => ({ key, epoch: 1e9 + min * 60, date });
+  // Five sessions with transcripts: history says 10 min each, transcripts say 20 min, so the factor is 2.
+  const sessions = [];
+  const entries = [];
+  for (let i = 0; i < 5; i++) { sessions.push({ id: `s${i}`, activeSeconds: 1200 }); entries.push(e(`s${i}`, 0, '2026-01-01'), e(`s${i}`, 10, '2026-01-01')); }
+  // One deleted session: 15 min of prompts within the 30 min gap, plus a 2 h gap that does not count.
+  entries.push(e('gone', 0), e('gone', 15), e('gone', 135));
+  const r = historyHours(entries, sessions);
+  assert.equal(r.factor, 2);
+  assert.equal(Math.round(r.hours * 60), 30);
+  assert.deepEqual([...r.days], ['2026-01-02']);
+  assert.equal(r.first, '2026-01-02');
+  // Too little overlap to calibrate: the default factor is used.
+  assert.equal(historyHours([e('gone', 0), e('gone', 10)], []).factor, 1.5);
+});

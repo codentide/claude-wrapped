@@ -205,16 +205,53 @@ async function readHistory(root, opts, debug) {
   const path = join(root, 'history.jsonl');
   if (!(await fileExists(path))) return null;
   const prompts = [];
+  const entries = []; // { key, epoch, date } for the hours estimate of sessions whose transcript is gone
   for await (const o of readJsonl(path, debug)) {
     if (typeof o.display !== 'string' || !o.display.trim()) continue;
     const ms = num(o.timestamp);
     if (ms) {
       const parts = localParts(ms);
       if (parts && ((opts.since && parts.date < opts.since) || (opts.until && parts.date > opts.until))) continue;
+      if (parts) entries.push({ key: typeof o.sessionId === 'string' ? o.sessionId : `p:${o.project || ''}`, epoch: parts.epoch, date: parts.date });
     }
     prompts.push(o.display.slice(0, 2000));
   }
+  prompts.entries = entries;
   return prompts;
+}
+
+// Active hours for sessions that only survive in history.jsonl (Claude Code deletes transcripts after
+// cleanupPeriodDays). Prompts alone miss Claude's working time, so the gaps between prompts use a longer
+// threshold and the sum is scaled by a factor calibrated on the sessions that have both sources.
+const HISTORY_GAP_SECONDS = 30 * 60;
+const HISTORY_FACTOR_DEFAULT = 1.5;
+const promptGapSeconds = (epochs) => {
+  let s = 0;
+  for (let i = 1; i < epochs.length; i++) if (epochs[i] - epochs[i - 1] <= HISTORY_GAP_SECONDS) s += epochs[i] - epochs[i - 1];
+  return s;
+};
+
+export function historyHours(entries, sessions) {
+  const bySession = new Map();
+  for (const e of entries || []) {
+    if (!bySession.has(e.key)) bySession.set(e.key, []);
+    bySession.get(e.key).push(e);
+  }
+  const known = new Map(sessions.filter((s) => s.id).map((s) => [s.id, s.activeSeconds]));
+  let estOverlap = 0, realOverlap = 0, overlapN = 0, missingRaw = 0;
+  const days = new Set();
+  for (const [key, list] of bySession) {
+    const epochs = list.map((e) => e.epoch).sort((a, b) => a - b);
+    const est = promptGapSeconds(epochs);
+    if (known.has(key)) {
+      if (est > 0) { estOverlap += est; realOverlap += known.get(key); overlapN++; }
+    } else if (!key.startsWith('p:')) {
+      missingRaw += est;
+      for (const e of list) days.add(e.date);
+    }
+  }
+  const factor = overlapN >= 5 && estOverlap > 0 ? Math.min(3, Math.max(1, realOverlap / estOverlap)) : HISTORY_FACTOR_DEFAULT;
+  return { hours: (missingRaw * factor) / 3600, days, factor, first: days.size ? [...days].sort()[0] : null };
 }
 
 function analyzeLanguage(prompts) {
@@ -403,7 +440,11 @@ export async function buildStats(opts) {
   const battle = pickBattle(sessions);
   const sum = (k) => sessions.reduce((a, s) => a + s[k], 0);
   const lookups = (G.toolsMain.WebSearch || 0) + (G.toolsMain.WebFetch || 0) + (G.toolsMain.mcp || 0);
-  const totalGap = sessions.reduce((a, s) => a + s.activeSeconds, 0) / 3600;
+  const transcriptHours = sessions.reduce((a, s) => a + s.activeSeconds, 0) / 3600;
+  const fromHistory = historyHours(history?.entries, sessions);
+  const totalGap = transcriptHours + fromHistory.hours;
+  // Per day means per day worked: days with a prompt in a transcript or in a history-only session.
+  const workedDays = new Set([...promptDays, ...fromHistory.days]).size;
   const peak = G.hourPrompts.indexOf(Math.max(...G.hourPrompts));
 
   const stats = {
@@ -412,9 +453,14 @@ export async function buildStats(opts) {
     volume: { prompts: promptsTotal, sessions: sessions.filter((s) => s.prompts > 0).length, slashCommands: sum('slash'), interruptions: sum('interruptions'), compactions: sum('compactions'), commits: sum('commits') },
     hours: {
       total: Math.round(totalGap * 10) / 10,
-      perDay: daysCovered ? Math.round((totalGap / daysCovered) * 10) / 10 : 0,
+      perDay: workedDays ? Math.round((totalGap / workedDays) * 10) / 10 : 0,
+      fromTranscripts: Math.round(transcriptHours * 10) / 10,
+      fromHistory: Math.round(fromHistory.hours * 10) / 10,
+      historyFactor: Math.round(fromHistory.factor * 100) / 100,
+      workedDays,
+      coversFrom: [first, fromHistory.first].filter(Boolean).sort()[0] || null,
       wallClock: Math.round(wallClockHours(G.allUa) * 10) / 10,
-      method: 'sum over sessions of gaps <= 10 min between consecutive user/assistant records, main and sub-agent timelines merged per session (parallel sessions add up); wallClock merges all sessions into one timeline',
+      method: 'sum over sessions of gaps <= 10 min between consecutive user/assistant records, main and sub-agent timelines merged per session (parallel sessions add up), plus an estimate for sessions whose transcript is gone, from history.jsonl prompt gaps <= 30 min scaled by historyFactor; perDay divides by workedDays; wallClock merges transcript sessions into one timeline',
       turnDurationHours: Math.round((sum('turnMs') / 3.6e6) * 10) / 10,
     },
     peak: { hour: peak, hourly: G.hourPrompts, weekday: G.weekdayPrompts },

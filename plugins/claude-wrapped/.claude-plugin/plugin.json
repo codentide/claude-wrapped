@@ -1,6 +1,6 @@
 {
   "name": "wrapped",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Your Claude Code year as a Spotify-Wrapped-style story: /wrapped:claude-wrapped-2026 reads local usage stats, Claude writes the copy, and one self-contained HTML opens in the browser.",
   "author": {
     "name": "codentide"
