@@ -1,7 +1,7 @@
 ---
 name: claude-wrapped-2026
 description: Build the user's "Claude Wrapped", a Spotify-Wrapped-style story of their Claude Code usage, with Spanish copy written by Claude from aggregate stats only, then open it as a local HTML file. Use when the user types /wrapped:claude-wrapped-2026 or asks for their Claude Code year in review or recap.
-argument-hint: "[--year YYYY | --since YYYY-MM-DD --until YYYY-MM-DD] [--include-private]"
+argument-hint: "[--year YYYY | --since YYYY-MM-DD --until YYYY-MM-DD] [--include-private | --no-private]"
 disable-model-invocation: true
 allowed-tools: Bash(node *), Bash(mktemp *), Read, Write
 ---
@@ -16,12 +16,12 @@ Arguments the user typed: $ARGUMENTS
 ## Flags to pass through
 
 - `--year YYYY` means `--since YYYY-01-01 --until YYYY-12-31`. `--since` and `--until` (`YYYY-MM-DD`) pass as they are. With none, the CLI covers everything it finds.
-- `--include-private` adds one task name and one of the user's own prompts to the story. It is the only way private text can appear. Ask first and wait for a yes, in Spanish, with this in the question: "Esto muestra en el HTML (solo en tu máquina) el nombre de una tarea y uno de tus mensajes. ¿Lo incluyo?" If the user typed the flag in `$ARGUMENTS`, still ask once. Default is no.
+- **Private slides are on by default, but always confirmed.** `--include-private` adds two slides: "Tu batalla del año" (one task name) and "Tu momento más bochornoso" (one of the user's own prompts). It is the only way private text can appear. Before step 2, ask once in Spanish (with the AskUserQuestion tool if available), the include option first and marked as recommended, and this text in the question: "Esto muestra en el HTML (solo en tu máquina) el nombre de una tarea y uno de tus mensajes. ¿Lo incluyo?". Wait for the answer. Skip the question only when `$ARGUMENTS` already decides it: `--include-private` means include, `--no-private` means exclude. The share card never carries private text either way.
 
 ## Steps
 
 1. **Temp dir.** `WORK=$(mktemp -d)`. Every file below goes there.
-2. **Stats.** Run `node "${CLAUDE_PLUGIN_ROOT}/bin/wrapped.mjs" --out "$WORK/stats.json" [--since ... --until ...] [--include-private]`. Keep stderr: a `Warning:` about `cleanupPeriodDays` means the history is partial, so say so at the end.
+2. **Stats.** Run `node "${CLAUDE_PLUGIN_ROOT}/bin/wrapped.mjs" --out "$WORK/stats.json" [--since ... --until ...] [--include-private if the user said yes]`. Keep stderr: a `Warning:` about `cleanupPeriodDays` means the history is partial, so say so at the end.
 3. **Schema.** Run `node "${CLAUDE_PLUGIN_ROOT}/bin/wrapped.mjs" --copy-schema`. It lists every key, its max length and its intent. Those limits are what fits the layout.
 4. **Read** `$WORK/stats.json` and nothing else. Skim `references/tone.md` once for the voice.
 5. **Write** `$WORK/copy.json`: one JSON object keyed by slide, e.g. `{"time": {"sub": "..."}, "archetype": {"voice": "...", "punch": "..."}}`. Write only the keys the schema lists; skip the `battle.*` and `weird.*` keys unless `--include-private` is on.

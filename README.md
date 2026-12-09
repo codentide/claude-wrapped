@@ -23,7 +23,8 @@ Requiere Node 20 o superior.
 
 - Todo corre en tu máquina. El HTML no usa internet (CSP `default-src 'none'`) y no manda datos a ningún lado.
 - El script lee `~/.claude` en modo solo lectura y saca **solo números agregados** a `stats.json`. Claude lee ese archivo, nunca tus conversaciones.
-- Los nombres de skills y comandos propios, de tareas y tus prompts no salen salvo que aceptes `--include-private`, y aun así quedan solo en tu HTML local.
+- Al empezar, la skill te pregunta si incluir dos slides privadas: tu batalla del año (el nombre de una tarea) y tu momento más bochornoso (uno de tus mensajes). La respuesta recomendada es sí, y aun así quedan solo en tu HTML local. Con `--no-private` no pregunta y no las incluye.
+- Los nombres de tus skills y comandos propios nunca aparecen.
 - La tarjeta para compartir (botón **Guardar imagen**) lleva solo números y tu arquetipo.
 
 ## Historial incompleto
