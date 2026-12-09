@@ -10,7 +10,7 @@ import { copySchemaText, mergeCopy, templateCopy } from '../lib/copy.mjs';
 import { demoStats } from '../lib/demo.mjs';
 import { DebugLog } from '../lib/parse.mjs';
 import { outputName, renderHtml } from '../lib/render.mjs';
-import { buildStats, calibrationPersons, readCleanupDays } from '../lib/stats.mjs';
+import { buildStats, calibrationPersons, readCleanupDays, CLEANUP_DEFAULT_DAYS } from '../lib/stats.mjs';
 
 const USAGE = `Usage: node wrapped.mjs [--out stats.json] [--json] [--since YYYY-MM-DD] [--until YYYY-MM-DD]
                   [--include-private] [--debug] [--demo] [--root DIR] [--stats FILE] [--calibrate]
@@ -109,7 +109,7 @@ async function main() {
     const cleanup = await readCleanupDays(root);
     const partial = cleanup !== null && cleanup <= 60;
     if (partial) {
-      process.stderr.write(`Warning: cleanupPeriodDays is ${cleanup} in ${join(root, 'settings.json')}. Claude Code deletes older logs, so these stats cover only what is left. (Nothing was changed.)\n`);
+      process.stderr.write(`Warning: cleanupPeriodDays is ${cleanup}${cleanup === CLEANUP_DEFAULT_DAYS ? ' (or unset, which means 30)' : ''} in ${join(root, 'settings.json')}. Claude Code deletes older logs, so these stats cover only what is left. (Nothing was changed.)\n`);
     }
     const debug = values.debug ? new DebugLog() : null;
     stats = await buildStats({ root, since: values.since, until: values.until, includePrivate, debug, followSymlinks: !values['no-symlinks'], meta: { cleanupPeriodDays: cleanup, partialHistory: partial } });

@@ -122,6 +122,9 @@ export function countWord(text, word) {
   return (f.match(r) || []).length;
 }
 
+// Removes the placeholders Claude Code puts in prompts for attachments and big pastes.
+export const stripPlaceholders = (t) => String(t).replace(/\[(?:Image|Pasted text|Pasted image)[^\]]*\]/gi, ' ').replace(/\s+/g, ' ').trim();
+
 // --- Embarrassing-prompt picker ------------------------------------------------------------
 // BLOCK drops prompts that look like work (paths, ids, tickets, dev vocabulary) so the pick stays personal.
 const BLOCK = new RegExp(

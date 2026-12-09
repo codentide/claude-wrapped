@@ -97,6 +97,9 @@ async function collectSessions(root, opts, debug) {
         if (sess.branch == null && typeof o.gitBranch === 'string') sess.branch = o.gitBranch;
         if (!sess.id && typeof o.sessionId === 'string') sess.id = o.sessionId;
       }
+      // Sub-agent records fill the gaps while the main session waits on them, so the user's active time
+      // is the union of both timelines (one sorted list per session, so nothing is counted twice).
+      if (!isMain && parts && (t === 'user' || t === 'assistant')) sess.ua.push(parts.epoch);
 
       // Slash commands are logged as plain user records without promptSource.
       if (t === 'user' && isMain && !o.isMeta && !('toolUseResult' in o)) {
@@ -345,7 +348,8 @@ export async function buildStats(opts) {
   const G = await collectSessions(root, { ...opts, collectSessionPrompts: history === null }, debug);
   const sessions = G.sessions;
   const langSource = history !== null ? 'history' : 'sessions';
-  const promptsForLang = history !== null ? history : G.sessionPrompts.map((p) => p.text);
+  // Placeholders like "[Image #1]" or "[Pasted text #2 +40 lines]" are not words the user typed.
+  const promptsForLang = (history !== null ? history : G.sessionPrompts.map((p) => p.text)).map(lang.stripPlaceholders).filter(Boolean);
   const L = analyzeLanguage(promptsForLang);
 
   const promptsTotal = sessions.reduce((a, s) => a + s.prompts, 0);
@@ -410,7 +414,7 @@ export async function buildStats(opts) {
       total: Math.round(totalGap * 10) / 10,
       perDay: daysCovered ? Math.round((totalGap / daysCovered) * 10) / 10 : 0,
       wallClock: Math.round(wallClockHours(G.allUa) * 10) / 10,
-      method: 'sum over main sessions of gaps <= 10 min between consecutive user/assistant records (parallel sessions add up); wallClock merges all sessions into one timeline',
+      method: 'sum over sessions of gaps <= 10 min between consecutive user/assistant records, main and sub-agent timelines merged per session (parallel sessions add up); wallClock merges all sessions into one timeline',
       turnDurationHours: Math.round((sum('turnMs') / 3.6e6) * 10) / 10,
     },
     peak: { hour: peak, hourly: G.hourPrompts, weekday: G.weekdayPrompts },
@@ -461,11 +465,14 @@ export async function calibrationPersons(opts, minPrompts = 15) {
   return G.sessions.filter((s) => s.prompts >= minPrompts).map((s) => buildPerson([s], G.subagentFiles));
 }
 
+// Claude Code deletes transcripts older than cleanupPeriodDays, and the default when it is unset is 30.
+export const CLEANUP_DEFAULT_DAYS = 30;
+
 export async function readCleanupDays(root) {
   try {
     const s = JSON.parse(await readFile(join(root, 'settings.json'), 'utf8'));
-    return typeof s.cleanupPeriodDays === 'number' ? s.cleanupPeriodDays : null;
+    return typeof s.cleanupPeriodDays === 'number' ? s.cleanupPeriodDays : CLEANUP_DEFAULT_DAYS;
   } catch {
-    return null;
+    return CLEANUP_DEFAULT_DAYS;
   }
 }

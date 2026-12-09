@@ -144,3 +144,10 @@ test('embarrassing shortlist: a line addressed to Claude outranks a plain instru
   assert.equal(picked[0].text, 'claude, que hiciste con el boton!!');
   assert.ok(picked[0].score > picked[1].score);
 });
+
+test('language: attachment and paste placeholders are not words', async () => {
+  const { stripPlaceholders } = await import('../lib/lang.mjs');
+  assert.equal(stripPlaceholders('[Image #1] mira esto'), 'mira esto');
+  assert.equal(stripPlaceholders('[Pasted text #2 +40 lines] arregla'), 'arregla');
+  assert.equal(stripPlaceholders('[Image #3]'), '');
+});
