@@ -154,6 +154,7 @@ export const COPY_FIELDS = [
   { key: 'rmrf.punch', max: 80, slide: 'rmrf', intent: 'Sly closing line of the rm -rf slide.' },
   { key: 'battle.sticker', max: 14, slide: 'battle', private: true, intent: 'Stamp for the biggest fight (battle.days, battle.messages). Never the task name.' },
   { key: 'battle.sub', max: 70, slide: 'battle', private: true, intent: 'Sly closing line of the battle slide, from battle.days/compactions/interruptions.' },
+  { key: 'weird.pick', max: 2, slide: 'weird', private: true, intent: 'Index, as a string ("0", "7"), of the private.embarrassing candidate that reads funniest out of context. Pick by meaning, not by score.' },
   { key: 'weird.sticker', max: 20, slide: 'weird', private: true, intent: 'Stamp on the embarrassing prompt. Do not quote the prompt.' },
   { key: 'weird.sub', max: 70, slide: 'weird', private: true, intent: 'Sly closing line after the embarrassing prompt. Do not quote it.' },
   { key: 'archetype.voice', max: 130, slide: 'archetype', intent: 'Second person: the number behind the archetype (archetype.counters/person), then a tease of the habit.' },
@@ -187,6 +188,13 @@ function invalidReason(v, max) {
   if (/<\/?[a-z!][^>]*>?|<\/|&(#\d+|#x[\da-f]+|[a-z]+);/i.test(t)) return 'looks like HTML';
   if (/(\*\*|__|`|~~)|\*[^*\s][^*]*\*|^\s*(#{1,6}\s|[-+>]\s|\d+\.\s)|\[[^\]]*\]\([^)]*\)/.test(t)) return 'looks like markdown';
   return null;
+}
+
+// weird.pick must point at an existing candidate in private.embarrassing.
+function invalidPick(v, s) {
+  if (typeof v !== 'string' || !/^\d{1,2}$/.test(v.trim())) return 'must be an index as a string, like "3"';
+  const n = s.private?.embarrassing?.length || 0;
+  return +v < n ? null : `out of range (${v} >= ${n} candidates)`;
 }
 
 // Whether a slide is shown for these stats, so a missing key only warns where it matters.
@@ -224,7 +232,7 @@ export function mergeCopy(template, raw, stats, { includePrivate = false } = {})
       if (shown && template[slide]?.[field]) warnings.push(`copy: ${f.key} missing, using the template line`);
       continue;
     }
-    const why = invalidReason(given, f.max);
+    const why = f.key === 'weird.pick' ? invalidPick(given, stats) : invalidReason(given, f.max);
     if (why) { warnings.push(`copy: ${f.key} ${why}, using the template line`); continue; }
     copy[slide] = { ...copy[slide], [field]: given.trim() };
   }

@@ -131,11 +131,16 @@ const BLOCK = new RegExp(
 const INSULT = /estupid|est[uú]pid|malparid|idiota|mierda|hijueput|gonorrea|imbecil|pendej/i;
 const FUN = new RegExp(
   wb(
-    'ja(?:ja)+|je(?:je)+|xd+|lol|dios|ayuda|auxilio|porfa ?porfa|te amo|te quiero|perd[oó]n|mi mam[aá]|novi[ao]|hambre|comida|sue[nñ]o|cansad|llorar|lloro|jur[oó]|en serio|por qu[eé]|bro|parce|mano|uff+|ay+',
+    'ja(?:ja)+|je(?:je)+|xd+|lol|dios|ayuda|auxilio|porfa ?porfa|te amo|te quiero|perd[oó]n|mi mam[aá]|novi[ao]|hambre|comida|sue[nñ]o|cansad|llorar|lloro|jur[oó]|en serio|por qu[eé]|bro|parce|mano|uff+|ay+' +
+      // Exasperation at Claude and life outside the screen: lines that sound absurd without context.
+      '|te dije|otra vez|no entiendes|me rindo|no puede ser|qu[eé] hiciste|qu[eé] pas[oó]|me muero|me mata|odio|socorro|caf[eé]|cerveza|almuerzo|dormir|mi jefe|viernes|lunes|miedo|p[aá]nico|terapia|coraz[oó]n|alma',
   ),
   'giu',
 );
 const STRETCH = /([a-záéíóú])\1{2,}/giu;
+// Lines addressed to Claude as a person ("claude", "men", "hiciste") read as dialogue, which is
+// where the out-of-context laughs are; plain instructions do not.
+const TO_CLAUDE = new RegExp(wb('claude|men|hiciste|haces|dijiste|prometiste|me haces|lo hab[ií]amos'), 'iu');
 
 export function embarrassingScore(t) {
   const letters = [...t].filter((c) => /\p{L}/u.test(c));
@@ -145,12 +150,14 @@ export function embarrassingScore(t) {
     2 * (t.match(FUN) || []).length +
     (caps > 0.6 && letters.length > 8 ? 3 : 0) +
     (t.match(STRETCH) || []).length * 2 +
-    Math.min(3, exclam)
+    Math.min(3, exclam) +
+    (TO_CLAUDE.test(t) ? 2 : 0)
   );
 }
 
 // Returns [{score, text}] sorted by score, up to `n`. Skips anything that smells like work data.
-export function pickEmbarrassing(prompts, n = 5) {
+// The score only shortlists: the skill picks the funniest candidate by meaning (copy key weird.pick).
+export function pickEmbarrassing(prompts, n = 30) {
   const seen = new Set();
   const out = [];
   for (const raw of prompts) {
@@ -159,7 +166,7 @@ export function pickEmbarrassing(prompts, n = 5) {
     seen.add(t);
     if (BLOCK.test(t) || INSULT.test(t)) continue;
     const score = embarrassingScore(t);
-    if (score >= 3) out.push({ score, text: t });
+    if (score >= 2) out.push({ score, text: t });
   }
   out.sort((a, b) => b.score - a.score);
   return out.slice(0, n);

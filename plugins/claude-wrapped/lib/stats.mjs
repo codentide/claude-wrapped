@@ -446,7 +446,7 @@ export async function buildStats(opts) {
     stats.private = {
       note: 'Contains personal text. Never share or send this section.',
       battle: battle ? battle.private : null,
-      embarrassing: lang.pickEmbarrassing(promptsForLang, 5),
+      embarrassing: lang.pickEmbarrassing(promptsForLang, 30),
       commands: top(customOnly(G.commands, isBuiltinCommand), 50).map(([name, count]) => ({ name, count })),
       skills: top(customOnly(G.skills, isAnthropicSkill), 50).map(([name, count]) => ({ name, count })),
     };

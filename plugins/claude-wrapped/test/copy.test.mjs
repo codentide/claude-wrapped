@@ -120,3 +120,27 @@ test('CLI --copy with a missing or broken file: one warning, template copy, exit
   }
   await assert.rejects(run('node', [CLI, '--demo', '--copy', broken, '--no-ai', '--html', out]), (e) => e.code === 2);
 });
+
+test('weird.pick: valid index moves that candidate first, invalid one warns and is ignored', async () => {
+  const { mergeCopy, templateCopy } = await import('../lib/copy.mjs');
+  const { renderHtml } = await import('../lib/render.mjs');
+  const stats = { private: { embarrassing: [{ score: 9, text: 'boring one' }, { score: 2, text: 'the funny one' }] } };
+  const ok = mergeCopy(templateCopy(stats), { weird: { pick: '1' } }, stats, { includePrivate: true });
+  assert.equal(ok.copy.weird.pick, '1');
+  const html = await renderHtml(stats, { includePrivate: true, copy: ok.copy });
+  const data = JSON.parse(/<script id="wrapped-data" type="application\/json">(.*?)<\/script>/s.exec(html)[1]);
+  assert.equal(data.private.embarrassing[0].text, 'the funny one');
+  assert.equal(stats.private.embarrassing[0].text, 'boring one', 'stats are not mutated');
+  for (const bad of ['5', 'x', 1]) {
+    const r = mergeCopy(templateCopy(stats), { weird: { pick: bad } }, stats, { includePrivate: true });
+    assert.equal(r.copy.weird.pick, undefined);
+    assert.ok(r.warnings.some((w) => w.startsWith('copy: weird.pick')));
+  }
+});
+
+test('embarrassing shortlist: a line addressed to Claude outranks a plain instruction with the same signals', async () => {
+  const { pickEmbarrassing } = await import('../lib/lang.mjs');
+  const picked = pickEmbarrassing(['cambia el color del boton ya!!', 'claude, que hiciste con el boton!!']);
+  assert.equal(picked[0].text, 'claude, que hiciste con el boton!!');
+  assert.ok(picked[0].score > picked[1].score);
+});
